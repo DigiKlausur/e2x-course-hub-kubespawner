@@ -72,9 +72,7 @@ def test_unknown_keys_are_rejected(catalog_data, write_catalog):
 def test_unknown_mount_in_profile(catalog_data, write_catalog):
     catalog_data["student.yaml"]["mounts"].append("exchange")
 
-    assert_invalid(
-        write_catalog(catalog_data), "Profile 'basic' of role 'student'", "Mount 'exchange'"
-    )
+    assert_invalid(write_catalog(catalog_data), "Profile of role 'student'", "Mount 'exchange'")
 
 
 def test_unknown_placeholder_key(catalog_data, write_catalog):

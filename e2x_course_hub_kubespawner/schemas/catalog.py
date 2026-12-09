@@ -10,19 +10,19 @@ from ..errors import MissingSpawnRoleError
 from ..utils import PlaceholderContext, require_all_spawn_roles
 from .image import Image, ImageFamilyDefinitions
 from .mount import Mount, MountDefinitions, deduplicate_mounts
-from .profiles import ProfileDefinition, ProfileDefinitions
+from .profiles import ProfileDefinition
 from .resources import Resources, ResourceTierDefinitions
 
 
 class SpawnRoleDefinitions(BaseModel):
-    """Definitions for a specific spawn role, including profiles and resource tiers."""
+    """Definitions for a specific spawn role: its profile and resource tiers."""
 
-    profile_definitions: ProfileDefinitions
+    profile_definition: ProfileDefinition
     resource_tier_definitions: ResourceTierDefinitions
 
     def to_options(self) -> SpawnRoleOptions:
+        # The profile stays inside the spawner; only resources cross the contract.
         return SpawnRoleOptions(
-            profile_options=self.profile_definitions.to_options(),
             resource_tier_options=self.resource_tier_definitions.to_options(),
         )
 
@@ -59,16 +59,13 @@ class InfrastructureCatalogDefinitions(BaseModel):
 
     def get_profile_for_selection(self, spawn_selection: SpawnSelection) -> ProfileDefinition:
         """
-        Get the profile definition for a given spawn selection.
+        Get the profile definition for a given spawn selection: the profile of its role.
         Args:
             spawn_selection (SpawnSelection): The spawn selection to get the profile for.
         Returns:
-            ProfileDefinition: The profile definition corresponding to the spawn selection.
+            ProfileDefinition: The profile of the selection's spawn role.
         """
-        role_definitions = self._get_role_definitions(spawn_selection.spawn_role)
-        return role_definitions.profile_definitions.get_profile_definition(
-            spawn_selection.profile_name
-        )
+        return self._get_role_definitions(spawn_selection.spawn_role).profile_definition
 
     def get_resources_for_selection(self, spawn_selection: SpawnSelection) -> Resources:
         """

@@ -18,19 +18,19 @@ _SAMPLE_ARCHIVE_TERM_ID = "validation-archive-term"
 
 
 def find_catalog_errors(catalog: InfrastructureCatalogDefinitions) -> list[str]:
-    """Resolve the environment and mounts of every profile, returning all errors found."""
+    """Resolve the environment and mounts of every role's profile, returning all errors found."""
     errors = []
     for role, role_definitions in catalog.spawn_role_definitions.items():
-        for name, profile in role_definitions.profile_definitions.profiles.items():
-            where = f"Profile '{name}' of role '{role.value}'"
-            try:
-                profile.resolve_environment(_SAMPLE_CONTEXT)
-            except CatalogError as e:
-                errors.append(f"{where}, environment: {e}")
-            try:
-                catalog.resolve_mounts(
-                    profile, _SAMPLE_CONTEXT, archive_term_ids=[_SAMPLE_ARCHIVE_TERM_ID]
-                )
-            except CatalogError as e:
-                errors.append(f"{where}, mounts: {e}")
+        profile = role_definitions.profile_definition
+        where = f"Profile of role '{role.value}'"
+        try:
+            profile.resolve_environment(_SAMPLE_CONTEXT)
+        except CatalogError as e:
+            errors.append(f"{where}, environment: {e}")
+        try:
+            catalog.resolve_mounts(
+                profile, _SAMPLE_CONTEXT, archive_term_ids=[_SAMPLE_ARCHIVE_TERM_ID]
+            )
+        except CatalogError as e:
+            errors.append(f"{where}, mounts: {e}")
     return errors

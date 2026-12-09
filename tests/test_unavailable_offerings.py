@@ -34,7 +34,6 @@ def offering(
             spawn_role=role,
             image=ImageSelection(family=family, tag="2026-07-14"),
             resource_tier_name=tier,
-            profile_name="basic",
         ),
     )
 

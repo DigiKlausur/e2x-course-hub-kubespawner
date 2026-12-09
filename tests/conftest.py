@@ -13,10 +13,7 @@ def catalog_data() -> dict[str, dict]:
             "mount_catalog_file": "mounts.yaml",
             "image_catalog_file": "images.yaml",
             "resource_tier_catalog_file": "tiers.yaml",
-            "profiles": {
-                "student": {"default_profile": "basic", "profiles": {"basic": "student.yaml"}},
-                "grader": {"default_profile": "basic", "profiles": {"basic": "grader.yaml"}},
-            },
+            "profiles": {"student": "student.yaml", "grader": "grader.yaml"},
         },
         "images.yaml": {
             "default_registry": "registry.example.org",
@@ -65,12 +62,10 @@ def catalog_data() -> dict[str, dict]:
             },
         },
         "student.yaml": {
-            "display_name": "Student",
             "environment": {"NB_USER": "${{inputs.username}}"},
             "mounts": ["student_home"],
         },
         "grader.yaml": {
-            "display_name": "Grader",
             "has_archive_mounts": True,
             "mounts": ["grader_home", "course_term"],
         },

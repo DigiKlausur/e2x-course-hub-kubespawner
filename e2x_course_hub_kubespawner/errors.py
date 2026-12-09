@@ -47,13 +47,6 @@ class UnknownResourceTierError(UnknownSelectionError):
         super().__init__(f"Resource tier '{tier_name}' not found. Available: {list(available)}")
 
 
-class UnknownProfileError(UnknownSelectionError):
-    """Raised when a profile is not in the catalog."""
-
-    def __init__(self, profile_name: str, available: Iterable[str]):
-        super().__init__(f"Profile '{profile_name}' not found. Available: {list(available)}")
-
-
 class UnknownMountError(CatalogError):
     """Raised when a profile references a mount that is not in the mount catalog."""
 

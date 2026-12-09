@@ -13,10 +13,10 @@ from pydantic import BaseModel
 
 from .errors import CatalogValidationError
 from .schemas.catalog import InfrastructureCatalogDefinitions, SpawnRoleDefinitions
-from .schemas.config import Config, ProfileConfig
+from .schemas.config import Config
 from .schemas.image import ImageFamilyDefinitions
 from .schemas.mount import MountDefinitions
-from .schemas.profiles import ProfileDefinition, ProfileDefinitions
+from .schemas.profiles import ProfileDefinition
 from .schemas.resources import ResourceTierCatalog
 from .utils import load_yaml
 from .validation import find_catalog_errors
@@ -45,15 +45,13 @@ def _load_model(model: type[Model], path: Path, errors: list[str]) -> Model | No
         return None
 
 
-def _load_profiles(
-    profile_config: ProfileConfig, errors: list[str]
-) -> dict[str, ProfileDefinition]:
-    """Load the profile files of one role, skipping (and recording) the ones that fail."""
+def _load_profiles(config: Config, errors: list[str]) -> dict[SpawnRole, ProfileDefinition]:
+    """Load the profile file of every role, skipping (and recording) the ones that fail."""
     profiles = {}
-    for name, path in profile_config.profiles.items():
+    for role, path in config.profiles.items():
         profile = _load_model(ProfileDefinition, path, errors)
         if profile is not None:
-            profiles[name] = profile
+            profiles[role] = profile
     return profiles
 
 
@@ -68,7 +66,7 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
     image_families = _load_model(ImageFamilyDefinitions, config.image_catalog_file, errors)
     resource_tiers = _load_model(ResourceTierCatalog, config.resource_tier_catalog_file, errors)
     mounts = _load_model(MountDefinitions, config.mount_catalog_file, errors)
-    profiles = {role: _load_profiles(config.profiles[role], errors) for role in SpawnRole}
+    profiles = _load_profiles(config, errors)
 
     # The None checks are implied by errors, but tell the type checker the files were loaded
     if errors or image_families is None or resource_tiers is None or mounts is None:
@@ -78,10 +76,7 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
         image_family_definitions=image_families,
         spawn_role_definitions={
             role: SpawnRoleDefinitions(
-                profile_definitions=ProfileDefinitions(
-                    default_profile=config.profiles[role].default_profile,
-                    profiles=profiles[role],
-                ),
+                profile_definition=profiles[role],
                 resource_tier_definitions=resource_tiers.root[role],
             )
             for role in SpawnRole
