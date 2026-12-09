@@ -40,13 +40,6 @@ class UnknownImageTagError(UnknownSelectionError):
         )
 
 
-class UnknownResourceTierError(UnknownSelectionError):
-    """Raised when a resource tier is not in the catalog."""
-
-    def __init__(self, tier_name: str, available: Iterable[str]):
-        super().__init__(f"Resource tier '{tier_name}' not found. Available: {list(available)}")
-
-
 class UnknownMountError(CatalogError):
     """Raised when a profile references a mount that is not in the mount catalog."""
 

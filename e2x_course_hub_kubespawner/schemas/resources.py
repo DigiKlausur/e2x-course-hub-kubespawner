@@ -1,18 +1,18 @@
+from collections.abc import Iterable
 from typing import Self
 
 from e2x_course_hub.contract import (
-    ResourceTierOption,
-    ResourceTierOptions,
+    ResourceCategory,
+    ResourceOption,
     SpawnRole,
 )
 from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
-from ..errors import UnknownResourceTierError
 from ..utils import require_all_spawn_roles
 
 
 class Resources(BaseModel):
-    """Resource specifications for a specific resource tier."""
+    """Resource specifications set by a resource option."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -22,8 +22,16 @@ class Resources(BaseModel):
     mem_limit: str = "2.0G"
 
 
-class ResourceTierDefinition(BaseModel):
-    """A definition for a specific resource tier."""
+def merge_resources(parts: Iterable[Resources]) -> Resources:
+    """Combine the fields each part sets explicitly into one Resources."""
+    merged = {}
+    for part in parts:
+        merged.update(part.model_dump(exclude_unset=True))
+    return Resources.model_validate(merged)
+
+
+class ResourceOptionDefinition(BaseModel):
+    """An option of a resource category and the resources it sets."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -33,55 +41,39 @@ class ResourceTierDefinition(BaseModel):
     metadata: dict[str, str] | None = None
     resources: Resources
 
-    def to_option(self) -> ResourceTierOption:
-        return ResourceTierOption(
+    def to_option(self) -> ResourceOption:
+        return ResourceOption(
             display_name=self.display_name,
             description=self.description,
             warning=self.warning,
-            metadata=self.metadata,  # This should be key-value from resources
+            metadata=self.metadata,
         )
 
 
-class ResourceTierDefinitions(BaseModel):
-    """Definitions for all resource tiers for a specific spawn role."""
+class ResourceCategoryDefinition(BaseModel):
+    """A resource category of a spawn role, with its options and default option."""
 
     model_config = ConfigDict(extra="forbid")
 
-    default_tier: str
-    tiers: dict[str, ResourceTierDefinition]
+    display_name: str
+    description: str
+    default_option: str
+    options: dict[str, ResourceOptionDefinition]
 
-    @model_validator(mode="after")
-    def _validate_default_tier(self) -> Self:
-        if self.default_tier not in self.tiers:
-            raise ValueError(
-                f"default_tier '{self.default_tier}' not in tiers: {list(self.tiers.keys())}"
-            )
-        return self
-
-    def assert_resource_selection_exists(self, tier_name: str | None = None) -> None:
-        if tier_name and tier_name not in self.tiers:
-            raise UnknownResourceTierError(tier_name, self.tiers)
-
-    def to_options(self) -> ResourceTierOptions:
-        return ResourceTierOptions(
-            default_tier=self.default_tier,
-            tiers={name: tier.to_option() for name, tier in self.tiers.items()},
+    def to_category(self) -> ResourceCategory:
+        """Convert to the contract type, which also checks that the default option exists."""
+        return ResourceCategory(
+            display_name=self.display_name,
+            description=self.description,
+            default_option=self.default_option,
+            options={name: option.to_option() for name, option in self.options.items()},
         )
 
-    def get_resources(self, tier_name: str | None) -> Resources:
-        """Get the resources for a given tier name."""
-        if tier_name is None:
-            return self.tiers[self.default_tier].resources
-        tier_definition = self.tiers.get(tier_name)
-        if not tier_definition:
-            raise UnknownResourceTierError(tier_name, self.tiers)
-        return tier_definition.resources
 
-
-class ResourceTierCatalog(RootModel[dict[SpawnRole, ResourceTierDefinitions]]):
-    """The resource tier file: the tier definitions of every spawn role, keyed by role."""
+class ResourceCategoryCatalog(RootModel[dict[SpawnRole, dict[str, ResourceCategoryDefinition]]]):
+    """The resource category file: the categories of every spawn role, keyed by role."""
 
     @model_validator(mode="after")
-    def _require_tiers_for_all_roles(self) -> Self:
-        require_all_spawn_roles(self.root, "resource tiers")
+    def _require_categories_for_all_roles(self) -> Self:
+        require_all_spawn_roles(self.root, "resource categories")
         return self

@@ -11,19 +11,30 @@ from ..utils import PlaceholderContext, require_all_spawn_roles
 from .image import Image, ImageFamilyDefinitions
 from .mount import Mount, MountDefinitions, deduplicate_mounts
 from .profiles import ProfileDefinition
-from .resources import Resources, ResourceTierDefinitions
+from .resources import ResourceCategoryDefinition, Resources, merge_resources
 
 
 class SpawnRoleDefinitions(BaseModel):
-    """Definitions for a specific spawn role: its profile and resource tiers."""
+    """Definitions for a specific spawn role: its profile and resource categories."""
 
     profile_definition: ProfileDefinition
-    resource_tier_definitions: ResourceTierDefinitions
+    resource_category_definitions: dict[str, ResourceCategoryDefinition]
 
     def to_options(self) -> SpawnRoleOptions:
         # The profile stays inside the spawner; only resources cross the contract.
         return SpawnRoleOptions(
-            resource_tier_options=self.resource_tier_definitions.to_options(),
+            resource_categories={
+                name: category.to_category()
+                for name, category in self.resource_category_definitions.items()
+            },
+        )
+
+    def get_resources(self, resource_selections: dict[str, str]) -> Resources:
+        """The merged resources of the selected options, with defaults filled in."""
+        selections = self.to_options().resolve_resource_selections(resource_selections)
+        return merge_resources(
+            self.resource_category_definitions[category].options[option].resources
+            for category, option in selections.items()
         )
 
 
@@ -73,12 +84,10 @@ class InfrastructureCatalogDefinitions(BaseModel):
         Args:
             spawn_selection (SpawnSelection): The spawn selection to get the resources for.
         Returns:
-            Resources: The resources corresponding to the spawn selection.
+            Resources: The merged resources of the selected options, with defaults filled in.
         """
         role_definitions = self._get_role_definitions(spawn_selection.spawn_role)
-        return role_definitions.resource_tier_definitions.get_resources(
-            spawn_selection.resource_tier_name
-        )
+        return role_definitions.get_resources(spawn_selection.resource_selections)
 
     def get_image_for_selection(self, spawn_selection: SpawnSelection) -> Image:
         """

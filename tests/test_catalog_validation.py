@@ -39,16 +39,16 @@ def test_image_family_requires_every_role(catalog_data, write_catalog):
     assert_invalid(write_catalog(catalog_data), "images.yaml", "missing: ['grader']")
 
 
-def test_resource_tiers_require_every_role(catalog_data, write_catalog):
-    del catalog_data["tiers.yaml"]["student"]
+def test_resource_categories_require_every_role(catalog_data, write_catalog):
+    del catalog_data["categories.yaml"]["student"]
 
-    assert_invalid(write_catalog(catalog_data), "tiers.yaml", "missing: ['student']")
+    assert_invalid(write_catalog(catalog_data), "categories.yaml", "missing: ['student']")
 
 
-def test_resource_tiers_reject_unknown_role(catalog_data, write_catalog):
-    catalog_data["tiers.yaml"]["grader-readonly"] = catalog_data["tiers.yaml"]["grader"]
+def test_resource_categories_reject_unknown_role(catalog_data, write_catalog):
+    catalog_data["categories.yaml"]["grader-readonly"] = catalog_data["categories.yaml"]["grader"]
 
-    assert_invalid(write_catalog(catalog_data), "tiers.yaml", "grader-readonly")
+    assert_invalid(write_catalog(catalog_data), "categories.yaml", "grader-readonly")
 
 
 def test_config_requires_profiles_for_every_role(catalog_data, write_catalog):
@@ -97,10 +97,10 @@ def test_archive_mounts_conflict_without_term_in_mount_path(catalog_data, write_
 
 
 def test_errors_from_several_files_are_collected(catalog_data, write_catalog):
-    del catalog_data["tiers.yaml"]["student"]
+    del catalog_data["categories.yaml"]["student"]
     catalog_data["student.yaml"]["has_archive_mount"] = True
 
-    errors = assert_invalid(write_catalog(catalog_data), "tiers.yaml", "student.yaml")
+    errors = assert_invalid(write_catalog(catalog_data), "categories.yaml", "student.yaml")
     assert len(errors) == 2
 
 
@@ -119,7 +119,7 @@ def test_cli_accepts_valid_catalog(catalog_data, write_catalog, capsys):
 
 
 def test_cli_lists_problems_of_invalid_catalog(catalog_data, write_catalog, capsys):
-    del catalog_data["tiers.yaml"]["student"]
+    del catalog_data["categories.yaml"]["student"]
 
     assert main([str(write_catalog(catalog_data))]) == 1
     assert "missing: ['student']" in capsys.readouterr().err

@@ -26,21 +26,21 @@ def offering(
     course_id: str,
     role: SpawnRole,
     family: str = "datascience",
-    tier: str = "normal",
+    compute: str = "normal",
 ) -> SpawnOffering:
     return SpawnOffering(
         course=CourseReference(course_id=course_id, term_id="WS25", course_display_name=course_id),
         selection=SpawnSelection(
             spawn_role=role,
             image=ImageSelection(family=family, tag="2026-07-14"),
-            resource_tier_name=tier,
+            resource_selections={"compute": compute},
         ),
     )
 
 
-# INF101: student works, grader names a removed tier. DB200: its only role names a removed family.
+# INF101: student works, grader names a removed option. DB200: its only role names a removed family.
 STUDENT_OK = offering("INF101", SpawnRole.STUDENT)
-GRADER_UNKNOWN_TIER = offering("INF101", SpawnRole.GRADER, tier="huge")
+GRADER_UNKNOWN_OPTION = offering("INF101", SpawnRole.GRADER, compute="huge")
 STUDENT_UNKNOWN_FAMILY = offering("DB200", SpawnRole.STUDENT, family="removed")
 
 
@@ -54,7 +54,7 @@ class FakeOfferingProvider:
 
 @pytest.fixture
 def api(catalog_data, write_catalog) -> K8sSpawnerAPI:
-    provider = FakeOfferingProvider([STUDENT_OK, GRADER_UNKNOWN_TIER, STUDENT_UNKNOWN_FAMILY])
+    provider = FakeOfferingProvider([STUDENT_OK, GRADER_UNKNOWN_OPTION, STUDENT_UNKNOWN_FAMILY])
     return K8sSpawnerAPI(
         spawn_offering_provider=provider,  # pyright: ignore[reportArgumentType], duck-typed fake
         config=load_config(write_catalog(catalog_data)),
@@ -98,7 +98,7 @@ def test_unavailable_offering_is_logged(api, caplog):
 
 def test_resolve_raises_for_unavailable_offering(api):
     with pytest.raises(OfferingUnavailableError) as exc_info:
-        api.resolve(USER, GRADER_UNKNOWN_TIER)
+        api.resolve(USER, GRADER_UNKNOWN_OPTION)
 
     assert "instructor" in exc_info.value.jupyterhub_message
     assert "Resource tier 'huge' not found" in str(exc_info.value)

@@ -24,11 +24,11 @@ class Config(BaseModel):
 
     mount_catalog_file: Path
     image_catalog_file: Path
-    resource_tier_catalog_file: Path
+    resource_category_catalog_file: Path
     profiles: dict[SpawnRole, Path]  # one profile file per role
 
     @field_validator(
-        "mount_catalog_file", "image_catalog_file", "resource_tier_catalog_file", mode="after"
+        "mount_catalog_file", "image_catalog_file", "resource_category_catalog_file", mode="after"
     )
     @classmethod
     def _resolve_catalog_file(cls, value: Path, info: ValidationInfo) -> Path:

@@ -12,7 +12,7 @@ def catalog_data() -> dict[str, dict]:
         "config.yaml": {
             "mount_catalog_file": "mounts.yaml",
             "image_catalog_file": "images.yaml",
-            "resource_tier_catalog_file": "tiers.yaml",
+            "resource_category_catalog_file": "categories.yaml",
             "profiles": {"student": "student.yaml", "grader": "grader.yaml"},
         },
         "images.yaml": {
@@ -28,16 +28,20 @@ def catalog_data() -> dict[str, dict]:
                 }
             },
         },
-        "tiers.yaml": {
+        "categories.yaml": {
             role: {
-                "default_tier": "normal",
-                "tiers": {
-                    "normal": {
-                        "display_name": "Normal",
-                        "description": "Standard resources",
-                        "resources": {"mem_limit": "2G"},
-                    }
-                },
+                "compute": {
+                    "display_name": "Compute",
+                    "description": "CPU and memory",
+                    "default_option": "normal",
+                    "options": {
+                        "normal": {
+                            "display_name": "Normal",
+                            "description": "Standard resources",
+                            "resources": {"mem_limit": "2G"},
+                        }
+                    },
+                }
             }
             for role in ("student", "grader")
         },

@@ -17,7 +17,7 @@ from .schemas.config import Config
 from .schemas.image import ImageFamilyDefinitions
 from .schemas.mount import MountDefinitions
 from .schemas.profiles import ProfileDefinition
-from .schemas.resources import ResourceTierCatalog
+from .schemas.resources import ResourceCategoryCatalog
 from .utils import load_yaml
 from .validation import find_catalog_errors
 
@@ -64,12 +64,14 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
     """
     errors: list[str] = []
     image_families = _load_model(ImageFamilyDefinitions, config.image_catalog_file, errors)
-    resource_tiers = _load_model(ResourceTierCatalog, config.resource_tier_catalog_file, errors)
+    resource_categories = _load_model(
+        ResourceCategoryCatalog, config.resource_category_catalog_file, errors
+    )
     mounts = _load_model(MountDefinitions, config.mount_catalog_file, errors)
     profiles = _load_profiles(config, errors)
 
     # The None checks are implied by errors, but tell the type checker the files were loaded
-    if errors or image_families is None or resource_tiers is None or mounts is None:
+    if errors or image_families is None or resource_categories is None or mounts is None:
         raise CatalogValidationError(errors)
 
     catalog = InfrastructureCatalogDefinitions(
@@ -77,7 +79,7 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
         spawn_role_definitions={
             role: SpawnRoleDefinitions(
                 profile_definition=profiles[role],
-                resource_tier_definitions=resource_tiers.root[role],
+                resource_category_definitions=resource_categories.root[role],
             )
             for role in SpawnRole
         },
