@@ -12,21 +12,24 @@ from ..utils import require_all_spawn_roles
 
 
 class Resources(BaseModel):
-    """Resource specifications set by a resource option."""
+    """Resource settings of a resource option; each maps 1:1 to a KubeSpawner trait.
+
+    A field left out (None) is not overridden, so KubeSpawner's own setting applies.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    cpu_guarantee: float = 0.001
-    cpu_limit: float = 2.0
-    mem_guarantee: str = "1.0G"
-    mem_limit: str = "2.0G"
+    cpu_guarantee: float | None = None
+    cpu_limit: float | None = None
+    mem_guarantee: str | None = None
+    mem_limit: str | None = None
 
 
 def merge_resources(parts: Iterable[Resources]) -> Resources:
-    """Combine the fields each part sets explicitly into one Resources."""
+    """Combine the fields the parts set into one Resources."""
     merged = {}
     for part in parts:
-        merged.update(part.model_dump(exclude_unset=True))
+        merged.update(part.model_dump(exclude_none=True))
     return Resources.model_validate(merged)
 
 

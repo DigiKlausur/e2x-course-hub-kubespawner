@@ -130,7 +130,8 @@ class Runtime(BaseModel):
         overrides: dict[str, Any] = {
             "image": self.image.full_image_name,
             "image_pull_policy": self.image.pullPolicy,
-            **self.resources.model_dump(),
+            # Unset resources are left out, so KubeSpawner's own settings apply
+            **self.resources.model_dump(exclude_none=True),
             "environment": {k: str(v) for k, v in self.environment.items()},
         }
         return overrides

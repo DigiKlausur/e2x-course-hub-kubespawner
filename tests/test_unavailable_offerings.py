@@ -110,6 +110,13 @@ def test_resolve_works_for_available_offering(api):
     assert resolved.runtime.image.tag == "2026-07-14"
 
 
+def test_override_leaves_out_resources_the_option_does_not_set(api):
+    override = api.resolve(USER, STUDENT_OK).runtime.to_kubespawner_override()
+
+    assert override["mem_limit"] == "2G"
+    assert not {"cpu_guarantee", "cpu_limit", "mem_guarantee"} & override.keys()
+
+
 def test_resolve_rejects_offering_of_another_user(api):
     with pytest.raises(OfferingNotPermittedError):
         api.resolve(USER, offering("OTHER", SpawnRole.STUDENT))
