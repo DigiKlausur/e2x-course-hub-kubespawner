@@ -129,6 +129,55 @@ def test_invalid_preset_file_is_reported(catalog_data, write_catalog):
     assert_invalid(write_catalog(with_presets(catalog_data, {"basics": broken})), "presets.yaml")
 
 
+def test_preset_with_unknown_option_is_rejected(catalog_data, write_catalog):
+    broken = {
+        **PRESET,
+        "spawn_role_selections": {"student": {"resource_selections": {"compute": "huge"}}},
+    }
+
+    assert_invalid(write_catalog(with_presets(catalog_data, {"basics": broken})), "basics")
+
+
+# Hub options and merge rule
+
+
+def test_unknown_default_option_is_rejected(catalog_data, write_catalog):
+    catalog_data["categories.yaml"]["student"]["compute"]["default_option"] = "huge"
+
+    assert_invalid(write_catalog(catalog_data), "Catalog options", "default_option 'huge'")
+
+
+def memory_category(field: str) -> dict:
+    return {
+        "display_name": "Memory",
+        "description": "Memory",
+        "default_option": "normal",
+        "options": {
+            "normal": {
+                "display_name": "Normal",
+                "description": "Normal",
+                "resources": {field: "1G"},
+            }
+        },
+    }
+
+
+def test_two_categories_must_not_set_the_same_field(catalog_data, write_catalog):
+    catalog_data["categories.yaml"]["student"]["memory"] = memory_category("mem_limit")
+
+    assert_invalid(
+        write_catalog(catalog_data),
+        "role 'student'",
+        "field 'mem_limit' is set by several categories: ['compute', 'memory']",
+    )
+
+
+def test_categories_with_separate_fields_are_valid(catalog_data, write_catalog):
+    catalog_data["categories.yaml"]["student"]["memory"] = memory_category("mem_guarantee")
+
+    load(write_catalog(catalog_data))  # does not raise
+
+
 # Error collection
 
 
