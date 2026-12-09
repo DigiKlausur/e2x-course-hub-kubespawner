@@ -33,8 +33,8 @@
 
 ## What does it provide?
 
-* **Catalog schemas & loading** (`e2x_course_hub_kubespawner.schemas`, `.loading`) — Pydantic models and YAML loaders for image families, resource tiers, per-role profiles, and volume mounts, plus a top-level `config.yaml` that ties them together.
-* **`K8sInfrastructureCatalogProvider`** (`.catalog_provider`) — implements `e2x_course_hub`'s `InfrastructureCatalogProvider` protocol, exposing the catalog (image families, resource tiers, per-role profiles) so `e2x-course-hub` can render its own choices.
+* **Catalog schemas & loading** (`e2x_course_hub_kubespawner.schemas`, `.loading`) — Pydantic models and YAML loaders for image families, resource categories, workspace presets, per-role profiles, and volume mounts, plus a top-level `config.yaml` that ties them together.
+* **`K8sInfrastructureCatalogProvider`** (`.catalog_provider`) — implements `e2x_course_hub`'s `InfrastructureCatalogProvider` protocol, exposing the catalog (image families, resource categories, workspace presets) so `e2x-course-hub` can render its own choices. Profiles stay inside the spawner.
 * **`K8sSpawnerAPI`** (`.spawner_api`) — takes a `SpawnOfferingProvider` (supplied by `e2x-course-hub`) and turns each offering into a KubeSpawner `profile_list` entry, and resolves the concrete image/resources/mounts for a chosen offering at spawn time.
 * **JupyterHub hooks** (`.hooks`) — ready-made `Spawner.profile_list` and `Spawner.pre_spawn_hook` callables, plus `configure_autospawn()` for enabling single-course auto-spawn from `jupyterhub_config.py`.
 * **Spawn page templates** (`share/e2x_k8s_spawner/templates/`) — a JupyterHub `spawn.html` and a KubeSpawner `form.html` for the "Your Courses" selection page, with support for auto-spawning when a user only has one course.
@@ -64,20 +64,15 @@ Configuration is split across a top-level `config.yaml` and the catalog files it
 ```yaml
 mount_catalog_file: "mount_catalog.yaml"
 image_catalog_file: "image_catalog.yaml"
-resource_tier_catalog_file: "resource_tiers.yaml"
+resource_category_catalog_file: "resource_categories.yaml"
+workspace_preset_catalog_file: "workspace_presets.yaml"  # optional
 
 profiles:
-  student:
-    default_profile: basic
-    profiles:
-      basic: "profiles/student.yaml"
-  grader:
-    default_profile: basic
-    profiles:
-      basic: "profiles/grader.yaml"
+  student: "profiles/student.yaml"
+  grader: "profiles/grader.yaml"
 ```
 
-`profiles` is keyed by spawn role (`student`, `grader`, ...) as defined by `e2x_course_hub.contract.SpawnRole`. Each role points to one or more named profile files and declares which one is the default.
+`profiles` is keyed by spawn role (`student`, `grader`, ...) as defined by `e2x_course_hub.contract.SpawnRole`. Each role points to exactly one profile file.
 
 The package reads the path to this file from the `E2X_KUBESPAWNER_CONFIG_FILE` environment variable.
 
@@ -103,30 +98,68 @@ families:
       "2026-04-02": { status: deprecated }
 ```
 
-### Resource tiers (`resource_tier_catalog_file`)
+### Resource categories (`resource_category_catalog_file`)
 
-Defines selectable CPU/memory tiers per spawn role:
+Defines the resource choices of every spawn role. A role has one or more categories; each category has options and a default option. The categories are up to you: a typical setup has one `compute` category whose options bundle CPU and memory:
 
 ```yaml
 student:
-  default_tier: normal
-  tiers:
-    low:
-      display_name: "Low"
-      description: "Low resources, for courses that mostly use textbooks"
-      resources: { cpu_limit: 1.0, mem_guarantee: 0.5G, mem_limit: 1G }
-    normal:
-      display_name: "Normal"
-      description: "Standard resources sufficient for everything"
-      resources: { cpu_limit: 2.0, mem_guarantee: 1G, mem_limit: 2G }
+  compute:
+    display_name: "Compute"
+    description: "CPU and memory for the notebook"
+    default_option: standard
+    options:
+      small:
+        display_name: "Small"
+        description: "0.5 CPU, 1 GB"
+        resources: { cpu_guarantee: 0.1, cpu_limit: 0.5, mem_guarantee: 512M, mem_limit: 1G }
+      standard:
+        display_name: "Standard"
+        description: "1 CPU, 2 GB"
+        resources: { cpu_guarantee: 0.5, cpu_limit: 1, mem_guarantee: 1G, mem_limit: 2G }
+      large:
+        display_name: "Large"
+        description: "2 CPU, 8 GB"
+        warning: "Use only for large datasets"
+        resources: { cpu_guarantee: 1, cpu_limit: 2, mem_guarantee: 4G, mem_limit: 8G }
+grader:
+  compute:
+    ...
 ```
 
-### Profiles (per role, referenced from `config.yaml`)
+* `display_name` and `description` are required on categories and options; options may also carry `warning` and `metadata`, which are passed on to the hub unchanged.
+* `resources` fields (`cpu_guarantee`, `cpu_limit`, `mem_guarantee`, `mem_limit`) map 1:1 to KubeSpawner traits and are all optional. A field no selected option sets is left to KubeSpawner's own configuration.
+* A role may be split into several categories (e.g. `cpu` and `memory`), but **each resource field may be set by at most one category** of a role. Settings that must change together belong in one option.
+* A term that has no value for a category uses the category's default option. A term whose value is no longer in the catalog is shown as unavailable until an instructor fixes it.
 
-Each profile declares the environment variables to inject and which named mounts to attach, using `${{inputs.*}}` placeholders resolved at spawn time from the username, course ID, and term ID:
+### Workspace presets (`workspace_preset_catalog_file`, optional)
+
+A preset bundles an image with resource options that fit together, so instructors can pick a whole setup at once. The file maps preset names to presets:
 
 ```yaml
-display_name: "Student"
+data-science:
+  display_name: "Data science"
+  description: "Python with pandas, room for larger datasets"
+  image: { family: datascience }               # no tag: the family's default tag
+  spawn_role_selections:
+    student: { resource_selections: { compute: large } }
+    grader: { resource_selections: { compute: large } }
+
+statistics-2026:
+  display_name: "Statistics (2026)"
+  description: "Image pinned for the whole year"
+  image: { family: datascience, tag: "2026-07-01" }   # pinned tag
+  spawn_role_selections:
+    student: { resource_selections: { compute: standard } }
+```
+
+A role or category a preset leaves out uses the category default. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
+
+### Profiles (one per role, referenced from `config.yaml`)
+
+Each profile declares the environment variables to inject and which named mounts to attach, using `${{inputs.*}}` placeholders resolved at spawn time from the username, course ID, and term ID. Profiles stay inside the spawner; the hub doesn't see them:
+
+```yaml
 environment:
   NB_USER: "${{inputs.username}}"
   NBGRADER_COURSE_ID: "${{inputs.course_id}}-${{inputs.term_id}}"
@@ -180,10 +213,17 @@ e2x-kubespawner-validate /path/to/config.yaml
 It prints every problem found across all files and exits with `1`, or prints `Catalog is valid.` and exits with `0`. It checks that:
 
 * every file matches its schema, with no unknown keys,
-* every spawn role has profiles, resource tiers, and an image in every image family,
+* every spawn role has a profile, resource categories, and an image in every image family,
+* every category's default option exists,
+* every workspace preset names an existing image family, tag, role, category and option,
+* no resource field is set by two categories of the same role,
 * every profile can be resolved: its mounts exist, its placeholders are known, and its mount paths (including archive mounts) don't conflict.
 
 The hub runs the same checks every time it loads the catalog. If the catalog is invalid, the problems are logged and users see a "Course environments are currently unavailable" page.
+
+### Changing the catalog
+
+The catalog files are read again on every spawn page and every catalog request, so edits take effect without restarting the hub. Validate before saving changes to a live catalog: a broken or half-saved file makes the spawn page unavailable until it is fixed.
 
 ---
 
