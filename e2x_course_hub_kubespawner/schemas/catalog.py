@@ -4,6 +4,7 @@ from e2x_course_hub.contract import (
     SpawnRoleOptions,
     SpawnRoleSelection,
     SpawnSelection,
+    WorkspacePreset,
 )
 from pydantic import BaseModel, field_validator
 
@@ -40,11 +41,13 @@ class SpawnRoleDefinitions(BaseModel):
 
 
 class InfrastructureCatalogDefinitions(BaseModel):
-    """The complete infrastructure catalog definitions: image families, spawn roles and mounts."""
+    """The complete infrastructure catalog definitions: image families, spawn roles, mounts
+    and workspace presets."""
 
     image_family_definitions: ImageFamilyDefinitions
     spawn_role_definitions: dict[SpawnRole, SpawnRoleDefinitions]
     mount_definitions: MountDefinitions
+    workspace_presets: dict[str, WorkspacePreset] = {}  # only passed through to the hub
 
     @field_validator("spawn_role_definitions", mode="after")
     @classmethod
@@ -67,6 +70,7 @@ class InfrastructureCatalogDefinitions(BaseModel):
                 role: definitions.to_options()
                 for role, definitions in self.spawn_role_definitions.items()
             },
+            workspace_presets=self.workspace_presets,
         )
 
     def assert_selection_available(self, spawn_selection: SpawnSelection) -> None:

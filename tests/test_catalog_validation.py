@@ -93,6 +93,42 @@ def test_archive_mounts_conflict_without_term_in_mount_path(catalog_data, write_
     assert_invalid(write_catalog(catalog_data), "role 'grader'", "Conflicting mounts")
 
 
+# Workspace presets
+
+PRESET = {
+    "display_name": "Basics",
+    "description": "Standard notebook",
+    "image": {"family": "datascience"},
+    "spawn_role_selections": {"student": {"resource_selections": {"compute": "normal"}}},
+}
+
+
+def with_presets(catalog_data: dict, presets: dict) -> dict:
+    catalog_data["config.yaml"]["workspace_preset_catalog_file"] = "presets.yaml"
+    catalog_data["presets.yaml"] = presets
+    return catalog_data
+
+
+def test_without_preset_file_there_are_no_presets(catalog_data, write_catalog):
+    options = load(write_catalog(catalog_data)).to_options()
+
+    assert options.workspace_presets == {}
+
+
+def test_presets_are_passed_to_the_hub(catalog_data, write_catalog):
+    catalog = load(write_catalog(with_presets(catalog_data, {"basics": PRESET})))
+
+    preset = catalog.to_options().workspace_presets["basics"]
+    assert preset.image.family == "datascience"
+    assert preset.spawn_role_selections["student"].resource_selections == {"compute": "normal"}
+
+
+def test_invalid_preset_file_is_reported(catalog_data, write_catalog):
+    broken = {**PRESET, "imag": PRESET["image"]}
+
+    assert_invalid(write_catalog(with_presets(catalog_data, {"basics": broken})), "presets.yaml")
+
+
 # Error collection
 
 

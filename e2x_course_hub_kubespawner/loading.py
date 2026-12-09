@@ -16,6 +16,7 @@ from .schemas.catalog import InfrastructureCatalogDefinitions, SpawnRoleDefiniti
 from .schemas.config import Config
 from .schemas.image import ImageFamilyDefinitions
 from .schemas.mount import MountDefinitions
+from .schemas.presets import WorkspacePresetCatalog
 from .schemas.profiles import ProfileDefinition
 from .schemas.resources import ResourceCategoryCatalog
 from .utils import load_yaml
@@ -55,6 +56,13 @@ def _load_profiles(config: Config, errors: list[str]) -> dict[SpawnRole, Profile
     return profiles
 
 
+def _load_presets(config: Config, errors: list[str]) -> WorkspacePresetCatalog | None:
+    """Load the workspace presets; without a preset file there are none."""
+    if config.workspace_preset_catalog_file is None:
+        return WorkspacePresetCatalog({})
+    return _load_model(WorkspacePresetCatalog, config.workspace_preset_catalog_file, errors)
+
+
 def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefinitions:
     """
     Load and validate the complete infrastructure catalog definitions.
@@ -69,9 +77,16 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
     )
     mounts = _load_model(MountDefinitions, config.mount_catalog_file, errors)
     profiles = _load_profiles(config, errors)
+    presets = _load_presets(config, errors)
 
     # The None checks are implied by errors, but tell the type checker the files were loaded
-    if errors or image_families is None or resource_categories is None or mounts is None:
+    if (
+        errors
+        or image_families is None
+        or resource_categories is None
+        or mounts is None
+        or presets is None
+    ):
         raise CatalogValidationError(errors)
 
     catalog = InfrastructureCatalogDefinitions(
@@ -84,6 +99,7 @@ def load_infrastructure_catalog(config: Config) -> InfrastructureCatalogDefiniti
             for role in SpawnRole
         },
         mount_definitions=mounts,
+        workspace_presets=presets.root,
     )
 
     errors = find_catalog_errors(catalog)

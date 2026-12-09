@@ -25,6 +25,7 @@ class Config(BaseModel):
     mount_catalog_file: Path
     image_catalog_file: Path
     resource_category_catalog_file: Path
+    workspace_preset_catalog_file: Path | None = None  # without one, there are no presets
     profiles: dict[SpawnRole, Path]  # one profile file per role
 
     @field_validator(
@@ -33,6 +34,13 @@ class Config(BaseModel):
     @classmethod
     def _resolve_catalog_file(cls, value: Path, info: ValidationInfo) -> Path:
         return _resolve_in_context(value, info)
+
+    @field_validator("workspace_preset_catalog_file", mode="after")
+    @classmethod
+    def _resolve_optional_catalog_file(
+        cls, value: Path | None, info: ValidationInfo
+    ) -> Path | None:
+        return _resolve_in_context(value, info) if value is not None else None
 
     @field_validator("profiles", mode="after")
     @classmethod
