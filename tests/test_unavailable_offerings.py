@@ -93,7 +93,7 @@ def test_unavailable_offering_is_logged(api, caplog):
     profile_list(api)
 
     assert "role='grader'" in caplog.text
-    assert "Resource tier 'huge' not found" in caplog.text
+    assert "resource option 'huge' in category 'compute' of role 'grader'" in caplog.text
 
 
 def test_resolve_raises_for_unavailable_offering(api):
@@ -101,7 +101,15 @@ def test_resolve_raises_for_unavailable_offering(api):
         api.resolve(USER, GRADER_UNKNOWN_OPTION)
 
     assert "instructor" in exc_info.value.jupyterhub_message
-    assert "Resource tier 'huge' not found" in str(exc_info.value)
+    assert "resource option 'huge'" in str(exc_info.value)
+
+
+def test_value_for_a_removed_category_keeps_the_offering_available(api):
+    selection = offering("INF101", SpawnRole.STUDENT).selection.model_copy(
+        update={"resource_selections": {"compute": "normal", "gpu": "a100"}}
+    )
+
+    api.catalog_definitions.assert_selection_available(selection)  # does not raise
 
 
 def test_resolve_works_for_available_offering(api):

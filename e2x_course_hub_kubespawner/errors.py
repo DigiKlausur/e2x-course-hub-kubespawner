@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from e2x_course_hub.contract import UnavailableSelection
+
     # Only for type hints: schemas.mount imports this module at runtime
     from .schemas.mount import Mount
 
@@ -38,6 +40,21 @@ class UnknownImageTagError(UnknownSelectionError):
         super().__init__(
             f"Tag '{tag}' does not exist for image family '{family_name}' in the catalog."
         )
+
+
+class UnavailableSelectionError(UnknownSelectionError):
+    """Raised when a selection names image or resource options the catalog no longer has."""
+
+    def __init__(self, unavailable: list["UnavailableSelection"]):
+        self.unavailable = unavailable
+        super().__init__("Not in the catalog: " + "; ".join(map(_describe, unavailable)))
+
+
+def _describe(item: "UnavailableSelection") -> str:
+    if item.kind == "resource_option":
+        role = item.spawn_role.value if item.spawn_role else None
+        return f"resource option '{item.name}' in category '{item.category}' of role '{role}'"
+    return f"{item.kind.replace('_', ' ')} '{item.name}'"
 
 
 class UnknownMountError(CatalogError):

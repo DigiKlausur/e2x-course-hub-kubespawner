@@ -115,6 +115,8 @@ class K8sSpawnerAPI:
 
     def _get_runtime_for_offering(self, user: UserLike, offering: SpawnOffering) -> Runtime:
         selection = offering.selection
+        # Check first, so the lookups below can assume every selected option exists
+        self.catalog_definitions.assert_selection_available(selection)
         resources = self.catalog_definitions.get_resources_for_selection(selection)
         profile = self.catalog_definitions.get_profile_for_selection(selection)
         image = self.catalog_definitions.get_image_for_selection(selection)

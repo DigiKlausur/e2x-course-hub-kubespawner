@@ -2,11 +2,12 @@ from e2x_course_hub.contract import (
     InfrastructureCatalogOptions,
     SpawnRole,
     SpawnRoleOptions,
+    SpawnRoleSelection,
     SpawnSelection,
 )
 from pydantic import BaseModel, field_validator
 
-from ..errors import MissingSpawnRoleError
+from ..errors import MissingSpawnRoleError, UnavailableSelectionError
 from ..utils import PlaceholderContext, require_all_spawn_roles
 from .image import Image, ImageFamilyDefinitions
 from .mount import Mount, MountDefinitions, deduplicate_mounts
@@ -67,6 +68,18 @@ class InfrastructureCatalogDefinitions(BaseModel):
                 for role, definitions in self.spawn_role_definitions.items()
             },
         )
+
+    def assert_selection_available(self, spawn_selection: SpawnSelection) -> None:
+        """Raise if the selection names an image or resource option the catalog doesn't have.
+
+        Uses the contract's find_unavailable, so spawner and hub agree on what is unavailable.
+        """
+        role_selection = SpawnRoleSelection(resource_selections=spawn_selection.resource_selections)
+        unavailable = self.to_options().find_unavailable(
+            spawn_selection.image, {spawn_selection.spawn_role: role_selection}
+        )
+        if unavailable:
+            raise UnavailableSelectionError(unavailable)
 
     def get_profile_for_selection(self, spawn_selection: SpawnSelection) -> ProfileDefinition:
         """
