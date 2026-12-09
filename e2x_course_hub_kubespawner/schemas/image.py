@@ -9,7 +9,7 @@ from e2x_course_hub.contract import (
 )
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ..errors import MissingSpawnRoleError, UnknownImageFamilyError, UnknownImageTagError
+from ..errors import MissingSpawnRoleError
 from ..utils import require_all_spawn_roles
 
 
@@ -79,18 +79,12 @@ class ImageFamilyDefinitions(BaseModel):
             )
         return self
 
-    def _get_family(self, family_name: str) -> ImageFamilyDefinition:
-        try:
-            return self.families[family_name]
-        except KeyError:
-            raise UnknownImageFamilyError(family_name, self.families) from None
-
     def _get_image_name(
         self,
         family_name: str,
         spawn_role: SpawnRole,
     ) -> str:
-        family = self._get_family(family_name)
+        family = self.families[family_name]
         image_name = family.images.get(spawn_role)
         if not image_name:
             raise MissingSpawnRoleError(f"Images of family '{family_name}'", [spawn_role.value])
@@ -98,11 +92,6 @@ class ImageFamilyDefinitions(BaseModel):
 
     def _get_pull_policy(self, family: ImageFamilyDefinition) -> str:
         return family.pullPolicy or self.default_pull_policy or "IfNotPresent"
-
-    def assert_image_selection_exists(self, family_name: str, tag: str | None = None) -> None:
-        family = self._get_family(family_name)
-        if tag is not None and tag not in family.tags:
-            raise UnknownImageTagError(family_name, tag)
 
     def to_options(self) -> ImageFamilyOptions:
         return ImageFamilyOptions(
@@ -116,11 +105,10 @@ class ImageFamilyDefinitions(BaseModel):
         spawn_role: SpawnRole,
         tag: str | None = None,
     ) -> Image:
-        family = self._get_family(family_name)
+        """Build the image; the family and tag must exist (checked by find_unavailable)."""
+        family = self.families[family_name]
         image_name = self._get_image_name(family_name, spawn_role)
         tag = tag or family.default_tag
-        if tag not in family.tags:
-            raise UnknownImageTagError(family_name, tag)
 
         registry = family.registry or self.default_registry
 

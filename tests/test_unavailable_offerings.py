@@ -12,6 +12,7 @@ from e2x_course_hub.contract import (
 from jinja2 import Environment, FileSystemLoader
 
 from e2x_course_hub_kubespawner._data import KUBESPAWNER_TEMPLATE_PATH
+from e2x_course_hub_kubespawner.errors import UnavailableSelectionError
 from e2x_course_hub_kubespawner.loading import load_config
 from e2x_course_hub_kubespawner.schemas.spawning import (
     OfferingNotPermittedError,
@@ -102,6 +103,15 @@ def test_resolve_raises_for_unavailable_offering(api):
 
     assert "instructor" in exc_info.value.jupyterhub_message
     assert "resource option 'huge'" in str(exc_info.value)
+
+
+def test_unknown_image_tag_makes_the_offering_unavailable(api):
+    selection = offering("INF101", SpawnRole.STUDENT).selection.model_copy(
+        update={"image": ImageSelection(family="datascience", tag="1999-01-01")}
+    )
+
+    with pytest.raises(UnavailableSelectionError, match="image tag '1999-01-01'"):
+        api.catalog_definitions.assert_selection_available(selection)
 
 
 def test_value_for_a_removed_category_keeps_the_offering_available(api):

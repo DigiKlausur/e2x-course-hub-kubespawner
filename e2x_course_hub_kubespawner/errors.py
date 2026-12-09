@@ -26,22 +26,6 @@ class UnknownSelectionError(CatalogError):
     """
 
 
-class UnknownImageFamilyError(UnknownSelectionError):
-    """Raised when an image family is not in the catalog."""
-
-    def __init__(self, family_name: str, available: Iterable[str]):
-        super().__init__(f"Image family '{family_name}' not found. Available: {list(available)}")
-
-
-class UnknownImageTagError(UnknownSelectionError):
-    """Raised when an image tag is not in the catalog for its family."""
-
-    def __init__(self, family_name: str, tag: str):
-        super().__init__(
-            f"Tag '{tag}' does not exist for image family '{family_name}' in the catalog."
-        )
-
-
 class UnavailableSelectionError(UnknownSelectionError):
     """Raised when a selection names image or resource options the catalog no longer has."""
 
