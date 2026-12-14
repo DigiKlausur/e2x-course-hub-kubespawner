@@ -151,9 +151,10 @@ statistics-2026:
   image: { family: datascience, tag: "2026-07-01" }   # pinned tag
   spawn_role_selections:
     student: { resource_selections: { compute: standard } }
+    grader: { resource_selections: { compute: standard } }
 ```
 
-A role or category a preset leaves out uses the category default. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
+A preset must select an option for every category of every spawn role; otherwise the catalog fails to load. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
 
 ### Profiles (one per role, referenced from `config.yaml`)
 
@@ -215,7 +216,7 @@ It prints every problem found across all files and exits with `1`, or prints `Ca
 * every file matches its schema, with no unknown keys,
 * every spawn role has a profile, resource categories, and an image in every image family,
 * every category's default option exists,
-* every workspace preset names an existing image family, tag, role, category and option,
+* every workspace preset names an existing image family, tag, role, category and option, and selects an option for every category of every role,
 * no resource field is set by two categories of the same role,
 * every profile can be resolved: its mounts exist, its placeholders are known, and its mount paths (including archive mounts) don't conflict.
 

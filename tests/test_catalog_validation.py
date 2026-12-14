@@ -99,7 +99,9 @@ PRESET = {
     "display_name": "Basics",
     "description": "Standard notebook",
     "image": {"family": "datascience"},
-    "spawn_role_selections": {"student": {"resource_selections": {"compute": "normal"}}},
+    "spawn_role_selections": {
+        role: {"resource_selections": {"compute": "normal"}} for role in ("student", "grader")
+    },
 }
 
 
@@ -136,6 +138,21 @@ def test_preset_with_unknown_option_is_rejected(catalog_data, write_catalog):
     }
 
     assert_invalid(write_catalog(with_presets(catalog_data, {"basics": broken})), "basics")
+
+
+def test_preset_without_an_option_for_every_role_and_category_is_rejected(
+    catalog_data, write_catalog
+):
+    incomplete = {
+        **PRESET,
+        "spawn_role_selections": {"student": PRESET["spawn_role_selections"]["student"]},
+    }
+
+    assert_invalid(
+        write_catalog(with_presets(catalog_data, {"basics": incomplete})),
+        "workspace preset 'basics'",
+        "Missing resource options for spawn role 'grader': compute",
+    )
 
 
 # Hub options and merge rule
