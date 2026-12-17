@@ -140,7 +140,7 @@ A preset bundles an image with resource options that fit together, so instructor
 data-science:
   display_name: "Data science"
   description: "Python with pandas, room for larger datasets"
-  image: { family: datascience }               # no tag: the family's default tag
+  image: { family: datascience, tag: "2026-07-01" }
   spawn_role_selections:
     student: { resource_selections: { compute: large } }
     grader: { resource_selections: { compute: large } }
@@ -148,13 +148,13 @@ data-science:
 statistics-2026:
   display_name: "Statistics (2026)"
   description: "Image pinned for the whole year"
-  image: { family: datascience, tag: "2026-07-01" }   # pinned tag
+  image: { family: datascience, tag: "2026-07-01" }
   spawn_role_selections:
     student: { resource_selections: { compute: standard } }
     grader: { resource_selections: { compute: standard } }
 ```
 
-A preset must select an option for every category of every spawn role; otherwise the catalog fails to load. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
+A preset must name its image tag and select an option for every category of every spawn role; otherwise the catalog fails to load. A new tag is a new version of the preset: semesters that picked it are offered the update. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
 
 ### Profiles (one per role, referenced from `config.yaml`)
 

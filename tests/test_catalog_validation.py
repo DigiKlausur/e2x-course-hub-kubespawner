@@ -98,7 +98,7 @@ def test_archive_mounts_conflict_without_term_in_mount_path(catalog_data, write_
 PRESET = {
     "display_name": "Basics",
     "description": "Standard notebook",
-    "image": {"family": "datascience"},
+    "image": {"family": "datascience", "tag": "2026-07-14"},
     "spawn_role_selections": {
         role: {"resource_selections": {"compute": "normal"}} for role in ("student", "grader")
     },
@@ -153,6 +153,12 @@ def test_preset_without_an_option_for_every_role_and_category_is_rejected(
         "workspace preset 'basics'",
         "Missing resource options for spawn role 'grader': compute",
     )
+
+
+def test_preset_without_a_tag_is_rejected(catalog_data, write_catalog):
+    untagged = {**PRESET, "image": {"family": "datascience"}}
+
+    assert_invalid(write_catalog(with_presets(catalog_data, {"basics": untagged})), "tag")
 
 
 # Hub options and merge rule
