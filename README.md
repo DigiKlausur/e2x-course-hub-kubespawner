@@ -156,7 +156,7 @@ statistics-2026:
 
 A preset must name its image tag and select an option for every category of every spawn role; otherwise the catalog fails to load. A new tag is a new version of the preset: semesters that picked it are offered the update. The spawner only passes presets on to `e2x-course-hub`, which copies a preset's values onto a term; spawning never reads them. Without the file there are no presets.
 
-A preset's name (its key) identifies it: semesters store it. `display_name` and `description` can change without affecting spawning; semesters that already picked the preset keep showing the texts from when they picked it. Keep the key. Renaming the key counts as removing the preset: semesters that picked it keep their values and still spawn, but show "No longer offered", and a new semester must pick a workspace instead of copying theirs.
+A preset's name (its key) identifies it: semesters store it. Change `display_name` and `description` freely: semesters that picked the preset show the new texts right away, and no update is needed. Keep the key. Renaming the key counts as removing the preset: semesters that picked it keep their values and still spawn, but show "No longer offered", and a new semester must pick a workspace instead of copying theirs.
 
 ### Profiles (one per role, referenced from `config.yaml`)
 
